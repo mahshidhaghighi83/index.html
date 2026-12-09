@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سامانه تشخیص آریتمی قلبی</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   رنگ‌های فضای درمانی: آبی بیمارستانی، فیروزه‌ای، سفید، نعنایی
+   ============================================================ */
+:root{
+  --bg:#EEF7FC; --surface:#FFFFFF; --surface-2:#F5FAFD; --ink:#12344D; --ink-2:#4F6D83; --ink-3:#86A0B2;
+  --line:#D9EAF3; --brand:#1A7FD0; --brand-2:#0F63A8; --brand-soft:#E2F0FB;
+  --teal:#12B5A6; --teal-soft:#DAF5F1;
+  --risk:#E5484D; --risk-soft:#FDECEC; --ok:#12A66E; --ok-soft:#DDF6EA; --warn:#B97A00; --warn-soft:#FFF4D6;
+  --grad:linear-gradient(120deg,#1A7FD0 0%,#1596C2 55%,#12B5A6 100%);
+  --shadow:0 2px 4px rgba(18,52,77,.04),0 12px 30px rgba(26,127,208,.10);
+  --font:'Vazirmatn',Tahoma,'Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{margin:0;color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.75;
+  background-color:var(--bg);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cpath d='M32 25v14M25 32h14' stroke='%231A7FD0' stroke-opacity='.07' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"),
+    linear-gradient(180deg,#E6F4FB 0%,#F4FAFD 45%,#EAF6F8 100%);
+  padding-inline:max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-left,0px));padding-block:0 56px}
+button,input{font-family:inherit;font-size:inherit;color:inherit}
+.wrap{max-width:1200px;margin-inline:auto}
+
+/* ---------- هدر ---------- */
+.hero{position:relative;overflow:hidden;margin-top:16px;border-radius:26px;background:var(--grad);color:#fff;padding:28px 28px 64px;box-shadow:var(--shadow);animation:rise .7s both}
+.hero .bub{position:absolute;border-radius:50%;background:rgba(255,255,255,.12);animation:float 9s ease-in-out infinite}
+.hero .b1{width:180px;height:180px;inset-block-start:-60px;inset-inline-start:-40px}
+.hero .b2{width:110px;height:110px;inset-block-end:-30px;inset-inline-end:22%;animation-delay:-3s}
+.hero .b3{width:70px;height:70px;inset-block-start:24px;inset-inline-end:36%;animation-delay:-6s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+.hero-in{position:relative;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,.2);border:1.5px solid rgba(255,255,255,.5);display:grid;place-items:center;flex:none;backdrop-filter:blur(4px)}
+.logo svg{width:36px;height:36px;animation:beat 1.4s ease-in-out infinite;transform-origin:center}
+@keyframes beat{0%,100%{transform:scale(1)}14%{transform:scale(1.16)}28%{transform:scale(1)}42%{transform:scale(1.1)}70%{transform:scale(1)}}
+.hero h1{margin:0;font-size:1.7rem;font-weight:800;line-height:1.35;text-wrap:balance}
+.hero p{margin:4px 0 0;opacity:.92;font-size:.95rem}
+.hero .grow{flex:1;min-width:220px}
+.ecg{position:absolute;inset-inline:0;bottom:10px;width:100%;height:46px}
+.ecg path{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ecg .base{opacity:.28}
+.ecg .run{stroke-dasharray:90 710;animation:run 3.2s linear infinite}
+@keyframes run{from{stroke-dashoffset:800}to{stroke-dashoffset:0}}
+
+/* ---------- مراحل ---------- */
+.stepper{display:flex;gap:10px;margin:18px 0 6px;flex-wrap:wrap;animation:rise .7s .1s both}
+.st{flex:1 1 160px;display:flex;align-items:center;gap:10px;background:var(--surface);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:600;font-size:.9rem;color:var(--ink-3);transition:all .35s}
+.st i{width:28px;height:28px;border-radius:50%;background:var(--line);color:var(--ink-2);display:grid;place-items:center;font-style:normal;font-size:.85rem;flex:none;transition:all .35s}
+.st.active{color:var(--ink);border-color:var(--brand);box-shadow:0 6px 18px rgba(26,127,208,.15)}
+.st.active i{background:var(--brand);color:#fff}
+.st.done{color:var(--ink-2)}
+.st.done i{background:var(--teal);color:#fff}
+
+.notice{display:flex;gap:12px;align-items:flex-start;background:var(--warn-soft);border:1px solid #F1DCA0;border-radius:14px;padding:12px 16px;margin-block:22px 0;font-size:.88rem}
+.notice svg{flex:none;width:22px;height:22px;color:var(--warn);margin-top:2px}
+
+/* ---------- چیدمان ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:22px;align-items:start}
+@media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:24px;animation:rise .7s .2s both}
+.card + .card{margin-top:18px;animation-delay:.3s}
+.step-title{display:flex;align-items:center;gap:12px;margin:0 0 4px;font-size:1.1rem;font-weight:800}
+.step-no{width:32px;height:32px;border-radius:50%;background:var(--grad);color:#fff;display:grid;place-items:center;font-size:.92rem;font-weight:700;flex:none}
+.step-sub{margin:0 0 18px;color:var(--ink-2);font-size:.88rem;padding-inline-start:44px}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+
+/* ---------- انتخاب الگوریتم ---------- */
+.algos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:720px){.algos{grid-template-columns:minmax(0,1fr)}}
+.algo{position:relative}
+.algo input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0;width:100%;height:100%;z-index:2}
+.algo-box{height:100%;border:2px solid var(--line);border-radius:18px;padding:16px;background:var(--surface-2);transition:border-color .25s,background .25s,transform .25s,box-shadow .25s}
+.algo:hover .algo-box{border-color:#9CCBEF;transform:translateY(-3px);box-shadow:0 10px 22px rgba(26,127,208,.12)}
+.algo input:focus-visible + .algo-box{outline:3px solid rgba(26,127,208,.4);outline-offset:2px}
+.algo input:checked + .algo-box{border-color:var(--brand);background:linear-gradient(180deg,#F0F8FE,#E2F0FB);box-shadow:0 10px 24px rgba(26,127,208,.18)}
+.algo-ico{width:50px;height:50px;border-radius:15px;background:#fff;display:grid;place-items:center;margin-bottom:10px;border:1px solid var(--line);color:var(--brand);transition:transform .3s,background .3s,color .3s}
+.algo input:checked + .algo-box .algo-ico{background:var(--brand);color:#fff;transform:rotate(-6deg) scale(1.06)}
+.algo-ico svg{width:30px;height:30px}
+.algo h3{margin:0;font-size:1rem;font-weight:700}
+.algo .en{display:block;color:var(--ink-3);font-size:.76rem;direction:ltr;text-align:right}
+.algo p{margin:8px 0 0;color:var(--ink-2);font-size:.82rem;line-height:1.75}
+.algo-check{position:absolute;top:12px;left:12px;width:26px;height:26px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;transform:scale(0);transition:transform .3s cubic-bezier(.3,1.7,.5,1);z-index:1}
+.algo-check svg{width:14px;height:14px}
+.algo input:checked ~ .algo-check{transform:scale(1)}
+.tag{display:inline-block;margin-top:10px;font-size:.74rem;padding:2px 10px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.tag.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+
+/* ---------- فرم ---------- */
+.group{border:1px solid var(--line);border-radius:18px;padding:18px 16px 6px;margin:0 0 16px;background:var(--surface-2)}
+.group legend{padding:0 8px;font-weight:700;font-size:.95rem;display:flex;gap:10px;align-items:center;color:var(--brand-2)}
+.group legend span{width:30px;height:30px;border-radius:10px;background:var(--brand-soft);display:grid;place-items:center}
+.group legend svg{width:18px;height:18px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 22px}
+@media (max-width:720px){.fields{grid-template-columns:minmax(0,1fr)}}
+.field{padding-block:8px 12px;min-width:0}
+.field-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.field label{font-weight:600;font-size:.9rem}
+.unit{font-size:.75rem;color:var(--ink-3);direction:ltr}
+.hint{font-size:.76rem;color:var(--ink-3);margin:0 0 6px;line-height:1.6}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:12px;align-items:center}
+.num{width:100%;text-align:center;direction:ltr;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:7px 4px;font-weight:700;transition:border-color .2s,box-shadow .2s}
+.num:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px rgba(26,127,208,.16)}
+.field.out .num{border-color:#E0A526}
+.field.err .num{border-color:var(--risk)}
+.field .msg{display:none;font-size:.74rem;margin-top:4px}
+.field.out .msg.o{display:block;color:var(--warn)}
+.field.err .msg.e{display:block;color:var(--risk)}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:7px;border-radius:99px;direction:ltr;cursor:pointer;
+  background:linear-gradient(to right,var(--brand),var(--teal)) 0/var(--p,50%) 100% no-repeat,var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--brand);box-shadow:0 2px 6px rgba(15,99,168,.35);transition:transform .15s}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:4px solid var(--brand)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(1.25)}
+input[type=range]:focus-visible{outline:3px solid rgba(26,127,208,.35);outline-offset:6px}
+
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+.btn{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:11px 18px;cursor:pointer;font-weight:600;display:inline-flex;gap:8px;align-items:center;transition:transform .15s,border-color .2s,background .2s,box-shadow .2s}
+.btn svg{width:18px;height:18px}
+.btn:hover{border-color:var(--brand);transform:translateY(-2px);box-shadow:0 6px 14px rgba(26,127,208,.12)}
+.btn:focus-visible{outline:3px solid rgba(26,127,208,.4);outline-offset:2px}
+.btn.primary{background:var(--grad);color:#fff;border:0;flex:1 1 230px;justify-content:center;font-size:1.05rem;font-weight:700;padding-block:14px;box-shadow:0 10px 22px rgba(26,127,208,.35);animation:glow 2.6s ease-in-out infinite}
+.btn.primary:hover{box-shadow:0 14px 28px rgba(26,127,208,.45)}
+.btn.primary:active{transform:scale(.97)}
+.btn.low{color:var(--ok);border-color:#B7E6CF;background:var(--ok-soft)}
+.btn.high{color:var(--risk);border-color:#F6C3C5;background:var(--risk-soft)}
+.btn.ghost{color:var(--ink-2)}
+@keyframes glow{0%,100%{box-shadow:0 10px 22px rgba(26,127,208,.35)}50%{box-shadow:0 10px 30px rgba(18,181,166,.5)}}
+
+/* ---------- نتیجه ---------- */
+.result{position:sticky;top:16px;scroll-margin-top:12px}
+@media (max-width:980px){.result{position:static}}
+.empty{text-align:center;padding:26px 10px 12px;color:var(--ink-2)}
+.empty svg{width:150px;height:76px;color:var(--brand);margin-bottom:8px}
+.empty strong{display:block;color:var(--ink);font-size:1.05rem;margin-bottom:4px}
+.pulse{stroke-dasharray:220;stroke-dashoffset:220;animation:draw 2.4s ease-in-out infinite}
+@keyframes draw{0%{stroke-dashoffset:220}60%,100%{stroke-dashoffset:0}}
+#out{display:none}
+#out.show{display:block;animation:rise .5s both}
+.res-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.res-head h2{margin:0;font-size:1.05rem}
+.pill{font-size:.78rem;padding:3px 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand-2);font-weight:700}
+
+.gauge{position:relative;width:100%;max-width:300px;margin:6px auto 0}
+.gauge svg{width:100%;height:auto;display:block;overflow:visible}
+.g-track{stroke:var(--line);fill:none;stroke-width:16;stroke-linecap:round}
+.g-fill{fill:none;stroke-width:16;stroke-linecap:round;stroke:var(--ok);transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1),stroke .4s}
+.gauge.risk .g-fill{stroke:var(--risk)}
+.g-cut{stroke:var(--ink-2);stroke-width:2}
+.g-cap{fill:var(--ink-3);font-size:10px;font-family:var(--font)}
+.g-center{position:absolute;inset:auto 0 4px 0;text-align:center}
+.g-num{font-size:2.5rem;font-weight:800;line-height:1.1;direction:ltr;display:inline-block}
+.g-lbl{display:block;font-size:.8rem;color:var(--ink-2)}
+
+.verdict{display:flex;gap:14px;align-items:center;border-radius:18px;padding:14px 16px;margin:14px 0;border:1.5px solid transparent;animation:pop .5s both}
+@keyframes pop{0%{opacity:0;transform:scale(.94)}100%{opacity:1;transform:none}}
+.verdict.risk{background:var(--risk-soft);border-color:#F3B4B6}
+.verdict.ok{background:var(--ok-soft);border-color:#A9E2C6}
+.verdict .vi{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff}
+.verdict .vi::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ring 2s ease-out infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.8);opacity:0}}
+.verdict.risk .vi{background:var(--risk);color:var(--risk)}
+.verdict.ok .vi{background:var(--ok);color:var(--ok)}
+.verdict .vi svg{width:26px;height:26px;color:#fff;position:relative;z-index:1}
+.verdict b{display:block;font-size:1.05rem}
+.verdict span{font-size:.82rem;color:var(--ink-2)}
+
+.binary{display:none;text-align:center;margin:10px 0 0;color:var(--ink-2);font-size:.85rem}
+.sub{border-top:1px dashed var(--line);margin-top:16px;padding-top:14px}
+.sub h4{margin:0 0 10px;font-size:.93rem}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stat{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}
+.stat b{display:block;font-size:1.05rem;color:var(--brand-2)}
+.stat span{font-size:.72rem;color:var(--ink-2)}
+
+/* پرسش و پاسخ درخت */
+.intro{background:var(--brand-soft);border-radius:14px;padding:10px 14px;font-size:.84rem;color:var(--ink);margin:0 0 12px}
+.qs{list-style:none;margin:0;padding:0;display:grid;gap:10px;max-height:340px;overflow:auto;padding-inline-end:4px}
+.qs li{position:relative;display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:9px 12px;opacity:0;animation:slide .45s forwards}
+@keyframes slide{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
+.qs .qn{width:26px;height:26px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:.76rem;font-weight:700;flex:none}
+.qs .qb{flex:1;min-width:0}
+.qs .qt{font-size:.84rem;font-weight:600;line-height:1.6}
+.qs .qv{font-size:.76rem;color:var(--ink-3)}
+.qs .qv bdi{color:var(--brand-2);font-weight:700}
+.ans{font-weight:800;font-size:.8rem;padding:4px 14px;border-radius:99px;flex:none}
+.ans.yes{background:var(--teal-soft);color:#0B8A7E}
+.ans.no{background:#EEF1F4;color:var(--ink-2)}
+.qs .leaf{background:var(--grad);border:0;color:#fff;font-weight:700}
+.qs .leaf .qn{background:rgba(255,255,255,.25)}
+
+.fx{width:100%;border-collapse:collapse;font-size:.82rem}
+.fx th,.fx td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right}
+.fx th{color:var(--ink-3);font-weight:500;font-size:.74rem}
+.dir{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.74rem;font-weight:600}
+.dir.up{background:var(--risk-soft);color:var(--risk)}
+.dir.down{background:var(--ok-soft);color:var(--ok)}
+.eq{direction:ltr;text-align:left;font-size:.78rem;color:var(--ink-2);background:var(--surface-2);border-radius:12px;padding:8px 12px;margin-top:10px;overflow-x:auto;white-space:nowrap}
+
+.votes{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--line);margin:6px 0}
+.votes i{display:block;height:100%;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+.votes .y{background:var(--risk)}
+.votes .n{background:var(--ok)}
+.vlegend{display:flex;justify-content:space-between;font-size:.78rem;color:var(--ink-2)}
+.imp{display:grid;gap:6px;margin-top:6px}
+.imp div{display:grid;grid-template-columns:100px minmax(0,1fr) 36px;gap:8px;align-items:center;font-size:.76rem;color:var(--ink-2)}
+.imp .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.imp .bar i{display:block;height:100%;background:var(--grad);border-radius:99px}
+.imp em{font-style:normal;direction:ltr;text-align:left;font-size:.72rem}
+.small{font-size:.78rem;color:var(--ink-3);margin:8px 0 0}
+
+.cmp-row{display:grid;gap:8px}
+.cmp-item{display:flex;align-items:center;gap:10px;font-size:.85rem;border:1.5px solid var(--line);border-radius:14px;padding:9px 12px;background:var(--surface-2);width:100%;text-align:right;cursor:pointer;transition:border-color .2s,transform .2s}
+.cmp-item:hover{border-color:var(--brand);transform:translateX(-3px)}
+.cmp-item .nm{flex:1;font-weight:600}
+.cmp-item .rs{font-weight:700;padding:2px 10px;border-radius:99px;font-size:.78rem}
+.cmp-item .rs.risk{background:var(--risk-soft);color:var(--risk)}
+.cmp-item .rs.ok{background:var(--ok-soft);color:var(--ok)}
+.cmp-item.active{border-color:var(--brand);background:var(--brand-soft)}
+.agree{margin-top:10px;font-size:.82rem;color:var(--ink-2);text-align:center}
+
+.toast{position:fixed;inset-inline:0;bottom:22px;margin-inline:auto;width:max-content;max-width:90vw;background:var(--ink);color:#fff;padding:10px 20px;border-radius:99px;font-size:.88rem;box-shadow:0 12px 30px rgba(18,52,77,.35);opacity:0;transform:translateY(20px);pointer-events:none;transition:all .35s;z-index:50}
+.toast.show{opacity:1;transform:none}
+.errbar{position:fixed;inset-inline:0;top:0;background:var(--risk);color:#fff;padding:10px 16px;z-index:99;font-size:.88rem}
+.noscript{background:var(--risk);color:#fff;padding:12px 16px;text-align:center}
+.foot{margin-top:28px;text-align:center;color:var(--ink-3);font-size:.78rem}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.qs li{opacity:1}}
+</style>
+</head>
+<body>
+<noscript><div class="noscript">جاوااسکریپت در این مرورگر یا نمایش‌دهنده خاموش است و برنامه کار نمی‌کند. فایل را در Chrome یا Edge باز کنید.</div></noscript>
+<div class="errbar" id="errbar" hidden></div>
+
+<div class="wrap">
+
+  <header class="hero">
+    <span class="bub b1"></span><span class="bub b2"></span><span class="bub b3"></span>
+    <div class="hero-in">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 27S4 20 4 11.5A6.5 6.5 0 0 1 16 8a6.5 6.5 0 0 1 12 3.5C28 20 16 27 16 27Z"/><path d="M7 16h5l2-4 3 8 2-4h6" stroke-width="1.9"/></svg>
+      </div>
+      <div class="grow">
+        <h1>سامانه تشخیص آریتمی قلبی</h1>
+        <p>مدل را انتخاب کنید، اطلاعات بیمار را وارد کنید و نتیجه را همان لحظه ببینید.</p>
+      </div>
+    </div>
+    <svg class="ecg" viewBox="0 0 800 46" preserveAspectRatio="none" aria-hidden="true">
+      <path class="base" d="M0 28H120l10-6 10 6h50l8 4 10-24 12 38 10-14h60l10-6 10 6h60l8 4 10-24 12 38 10-14h120l10-6 10 6h50l8 4 10-24 12 38 10-14H800"/>
+      <path class="run" d="M0 28H120l10-6 10 6h50l8 4 10-24 12 38 10-14h60l10-6 10 6h60l8 4 10-24 12 38 10-14h120l10-6 10 6h50l8 4 10-24 12 38 10-14H800"/>
+    </svg>
+  </header>
+
+  <nav class="stepper" aria-label="مراحل">
+    <div class="st" id="st0"><i>۱</i>انتخاب مدل</div>
+    <div class="st" id="st1"><i>۲</i>ورود اطلاعات بیمار</div>
+    <div class="st" id="st2"><i>۳</i>مشاهده نتیجه</div>
+  </nav>
+
+  <main class="layout">
+    <section>
+      <!-- مرحله ۱ -->
+      <div class="card">
+        <h2 class="step-title"><span class="step-no">۱</span>مدل را انتخاب کنید</h2>
+        <p class="step-sub">یکی از سه الگوریتم را انتخاب کنید.</p>
+        <div class="algos" role="radiogroup" aria-label="انتخاب الگوریتم">
+          <label class="algo">
+            <input type="radio" name="algo" value="tree" checked>
+            <div class="algo-box">
+              <div class="algo-ico"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="6" r="3"/><circle cx="7" cy="19" r="3"/><circle cx="25" cy="19" r="3"/><path d="M14 8.6 8.6 16.4M18 8.6l5.4 7.8M7 22v4M25 22v4"/></svg></div>
+              <h3>درخت تصمیم<span class="en">Decision Tree</span></h3>
+            </div>
+            <span class="algo-check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.3 3.2L13 4.5"/></svg></span>
+          </label>
+          <label class="algo">
+            <input type="radio" name="algo" value="forest">
+            <div class="algo-box">
+              <div class="algo-ico"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 20 4 20 9 10l5 10Z"/><path d="M9 20v6"/><path d="M23 20h-5l5-10 5 10Z"/><path d="M23 20v6"/><path d="M16 14h-4l4-8 4 8Z"/><path d="M16 14v12"/></svg></div>
+              <h3>رندوم تری<span class="en">Random Trees</span></h3>
+            </div>
+            <span class="algo-check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.3 3.2L13 4.5"/></svg></span>
+          </label>
+          <label class="algo">
+            <input type="radio" name="algo" value="logit">
+            <div class="algo-box">
+              <div class="algo-ico"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 27h24M4 5v22"/><path d="M5 25c9 0 6-18 22-18"/></svg></div>
+              <h3>رگرسیون لجستیک<span class="en">Logistic Regression</span></h3>
+            </div>
+            <span class="algo-check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 8.5 3.3 3.2L13 4.5"/></svg></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- مرحله ۲ -->
+      <div class="card">
+        <h2 class="step-title"><span class="step-no">۲</span>اطلاعات بیمار را وارد کنید</h2>
+        <p class="step-sub">با لغزنده یا با تایپ عدد. دکمه‌های «نمونه» همه‌ی مقدارها را یک‌جا پر می‌کنند.</p>
+        <form id="form" novalidate>
+          <div id="groups"><fieldset class="group">
+<legend><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></span>نوار قلب (ECG)</legend>
+<div class="fields">
+<div class="field" id="f_heart_rate"><div class="field-head"><label for="n_heart_rate">ضربان قلب</label><span class="unit">bpm</span></div><p class="hint">تعداد ضربان قلب در یک دقیقه</p><div class="ctl"><input type="range" id="r_heart_rate" min="40" max="180" step="1" value="75" style="--p:25%" aria-label="ضربان قلب"><input class="num" type="number" id="n_heart_rate" inputmode="decimal" step="any" value="75"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (40 تا 180). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_pr_interval"><div class="field-head"><label for="n_pr_interval">فاصله PR</label><span class="unit">ms</span></div><p class="hint">زمان رسیدن سیگنال از دهلیز به بطن</p><div class="ctl"><input type="range" id="r_pr_interval" min="100" max="260" step="1" value="160" style="--p:38%" aria-label="فاصله PR"><input class="num" type="number" id="n_pr_interval" inputmode="decimal" step="any" value="160"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (100 تا 260). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_qrs_duration"><div class="field-head"><label for="n_qrs_duration">مدت QRS</label><span class="unit">ms</span></div><p class="hint">مدت فعال شدن عضله بطن‌ها</p><div class="ctl"><input type="range" id="r_qrs_duration" min="60" max="160" step="1" value="95" style="--p:35%" aria-label="مدت QRS"><input class="num" type="number" id="n_qrs_duration" inputmode="decimal" step="any" value="95"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (60 تا 160). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_qt_interval"><div class="field-head"><label for="n_qt_interval">فاصله QT</label><span class="unit">ms</span></div><p class="hint">مدت فعال شدن و بازگشت بطن‌ها به حالت استراحت</p><div class="ctl"><input type="range" id="r_qt_interval" min="340" max="520" step="1" value="410" style="--p:39%" aria-label="فاصله QT"><input class="num" type="number" id="n_qt_interval" inputmode="decimal" step="any" value="410"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (340 تا 520). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_st_elevation"><div class="field-head"><label for="n_st_elevation">بالاآمدگی ST</label><span class="unit"></span></div><p class="hint">میزان بالا رفتن قطعه ST در نوار قلب</p><div class="ctl"><input type="range" id="r_st_elevation" min="0" max="0.5" step="0.001" value="0.1" style="--p:20%" aria-label="بالاآمدگی ST"><input class="num" type="number" id="n_st_elevation" inputmode="decimal" step="any" value="0.1"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 0.5). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_p_wave_amplitude"><div class="field-head"><label for="n_p_wave_amplitude">دامنه موج P</label><span class="unit"></span></div><p class="hint">ارتفاع موج P که فعالیت دهلیز را نشان می‌دهد</p><div class="ctl"><input type="range" id="r_p_wave_amplitude" min="0.03" max="0.3" step="0.001" value="0.15" style="--p:44%" aria-label="دامنه موج P"><input class="num" type="number" id="n_p_wave_amplitude" inputmode="decimal" step="any" value="0.15"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0.03 تا 0.3). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_t_wave_inversion"><div class="field-head"><label for="n_t_wave_inversion">وارونگی موج T</label><span class="unit">0–1</span></div><p class="hint">هرچه بیشتر، موج T وارونه‌تر است</p><div class="ctl"><input type="range" id="r_t_wave_inversion" min="0" max="1" step="0.01" value="0.4" style="--p:40%" aria-label="وارونگی موج T"><input class="num" type="number" id="n_t_wave_inversion" inputmode="decimal" step="any" value="0.4"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+</div>
+</fieldset>
+<fieldset class="group">
+<legend><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-8 5-8 8 0s5 8 10-4"/></svg></span>تغییرپذیری ضربان قلب (HRV)</legend>
+<div class="fields">
+<div class="field" id="f_rr_variability"><div class="field-head"><label for="n_rr_variability">تغییرپذیری RR</label><span class="unit">ms</span></div><p class="hint">تغییر فاصله بین دو ضربان پشت‌سرهم</p><div class="ctl"><input type="range" id="r_rr_variability" min="20" max="160" step="1" value="80" style="--p:43%" aria-label="تغییرپذیری RR"><input class="num" type="number" id="n_rr_variability" inputmode="decimal" step="any" value="80"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (20 تا 160). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_sdnn"><div class="field-head"><label for="n_sdnn">شاخص SDNN</label><span class="unit">ms</span></div><p class="hint">میزان پراکندگی فاصله ضربان‌ها</p><div class="ctl"><input type="range" id="r_sdnn" min="20" max="140" step="1" value="60" style="--p:33%" aria-label="شاخص SDNN"><input class="num" type="number" id="n_sdnn" inputmode="decimal" step="any" value="60"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (20 تا 140). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_lf_hf_ratio"><div class="field-head"><label for="n_lf_hf_ratio">نسبت LF/HF</label><span class="unit"></span></div><p class="hint">تعادل بین دو بخش کنترل عصبی قلب</p><div class="ctl"><input type="range" id="r_lf_hf_ratio" min="0" max="4" step="0.01" value="1.5" style="--p:38%" aria-label="نسبت LF/HF"><input class="num" type="number" id="n_lf_hf_ratio" inputmode="decimal" step="any" value="1.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 4). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+</div>
+</fieldset>
+<fieldset class="group">
+<legend><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="3.5"/><path d="M5 21c0-4 3-6 7-6s7 2 7 6"/></svg></span>مشخصات بدنی و فشار خون</legend>
+<div class="fields">
+<div class="field" id="f_patient_age"><div class="field-head"><label for="n_patient_age">سن بیمار</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_patient_age" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="سن بیمار"><input class="num" type="number" id="n_patient_age" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_bmi"><div class="field-head"><label for="n_bmi">شاخص توده بدنی</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_bmi" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="شاخص توده بدنی"><input class="num" type="number" id="n_bmi" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_blood_pressure_sys"><div class="field-head"><label for="n_blood_pressure_sys">فشار خون سیستولی</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_blood_pressure_sys" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="فشار خون سیستولی"><input class="num" type="number" id="n_blood_pressure_sys" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_blood_pressure_dia"><div class="field-head"><label for="n_blood_pressure_dia">فشار خون دیاستولی</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_blood_pressure_dia" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="فشار خون دیاستولی"><input class="num" type="number" id="n_blood_pressure_dia" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_smoking_years"><div class="field-head"><label for="n_smoking_years">سال‌های سیگار کشیدن</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_smoking_years" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="سال‌های سیگار کشیدن"><input class="num" type="number" id="n_smoking_years" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+</div>
+</fieldset>
+<fieldset class="group">
+<legend><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg></span>آزمایش خون</legend>
+<div class="fields">
+<div class="field" id="f_cholesterol"><div class="field-head"><label for="n_cholesterol">کلسترول</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_cholesterol" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="کلسترول"><input class="num" type="number" id="n_cholesterol" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_fasting_glucose"><div class="field-head"><label for="n_fasting_glucose">قند خون ناشتا</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_fasting_glucose" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="قند خون ناشتا"><input class="num" type="number" id="n_fasting_glucose" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_hemoglobin"><div class="field-head"><label for="n_hemoglobin">هموگلوبین</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_hemoglobin" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="هموگلوبین"><input class="num" type="number" id="n_hemoglobin" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_creatinine"><div class="field-head"><label for="n_creatinine">کراتینین</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_creatinine" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="کراتینین"><input class="num" type="number" id="n_creatinine" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+<div class="field" id="f_alt_enzyme"><div class="field-head"><label for="n_alt_enzyme">آنزیم ALT</label><span class="unit">0–1</span></div><p class="hint">مقدار نرمال‌شده (۰ تا ۱)</p><div class="ctl"><input type="range" id="r_alt_enzyme" min="0" max="1" step="0.01" value="0.5" style="--p:50%" aria-label="آنزیم ALT"><input class="num" type="number" id="n_alt_enzyme" inputmode="decimal" step="any" value="0.5"></div><span class="msg o">این عدد خارج از محدوده‌ی معمول است (0 تا 1). محاسبه انجام می‌شود.</span><span class="msg e">یک عدد معتبر وارد کنید.</span></div>
+</div>
+</fieldset></div>
+          <div class="actions">
+            <button class="btn primary" type="submit">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
+              محاسبه نتیجه
+            </button>
+            <button class="btn high" type="button" id="exHigh">نمونه پرخطر</button>
+            <button class="btn low" type="button" id="exLow">نمونه کم‌خطر</button>
+            <button class="btn ghost" type="button" id="reset">بازنشانی</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- نتیجه -->
+    <aside class="card result" id="resultCard" aria-live="polite">
+      <div class="empty" id="empty">
+        <svg viewBox="0 0 140 70" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path class="pulse" d="M4 40h28l8-22 14 46 12-34 8 10h62"/></svg>
+        <strong>نتیجه اینجا نمایش داده می‌شود</strong>
+        اطلاعات را وارد و روی «محاسبه نتیجه» بزنید. بعد از اولین محاسبه، با هر تغییر، نتیجه خودکار به‌روز می‌شود.
+      </div>
+
+      <div id="out">
+        <div class="res-head"><h2>نتیجه مدل</h2><span class="pill" id="modelPill"></span></div>
+
+        <div class="gauge" id="gauge">
+          <svg viewBox="0 0 220 125" aria-hidden="true">
+            <path class="g-track" d="M20 110A90 90 0 0 1 200 110" pathLength="100"/>
+            <path class="g-fill" id="gFill" d="M20 110A90 90 0 0 1 200 110" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+            <line class="g-cut" x1="110" y1="12" x2="110" y2="28"/>
+            <text class="g-cap" x="20" y="124" text-anchor="middle">۰٪</text>
+            <text class="g-cap" x="110" y="8" text-anchor="middle">آستانه ۵۰٪</text>
+            <text class="g-cap" x="200" y="124" text-anchor="middle">۱۰۰٪</text>
+          </svg>
+          <div class="g-center"><span class="g-num" id="gNum">0٪</span><span class="g-lbl">احتمال آریتمی</span></div>
+        </div>
+        <p class="binary" id="binary">این مدل فقط پاسخ قطعی (بله یا خیر) می‌دهد، نه درصد.</p>
+
+        <div class="verdict ok" id="verdict">
+          <div class="vi" id="vIcon"></div>
+          <div><b id="vTitle"></b><span id="vText"></span></div>
+        </div>
+
+        <div id="detail"></div>
+
+        <div class="sub">
+          <h4>مقایسه با دو مدل دیگر</h4>
+          <div class="cmp-row" id="cmp"></div>
+          <div class="agree" id="agree"></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="notice" role="note">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4m0 4h.01M10.3 3.9 2.4 17.5A2 2 0 0 0 4.1 20.5h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+    <div>این ابزار برای پروژه دانشگاهی ساخته شده و جایگزین تشخیص پزشک نیست. متغیر هدف در مدل‌ها «arrhythmia» (آریتمی یا بی‌نظمی ضربان قلب) است.</div>
+  </div>
+
+  <p class="foot">ساخته‌شده با داده‌ها و مدل‌های SPSS Modeler · فقط برای آموزش و پژوهش</p>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* اگر خطایی در اجرا رخ بدهد، پیامش بالای صفحه دیده می‌شود */
+window.addEventListener('error',function(e){var b=document.getElementById('errbar');b.textContent='خطا در اجرای برنامه: '+e.message;b.hidden=false;});
+</script>
+<script>
+/* =====================================================================
+   ۱) تعریف متغیرها
+   norm=1 یعنی متغیر در فایل اصلی نرمال‌شده (۰ تا ۱) بوده است.
+   محدوده‌ی لغزنده‌ها فقط برای راحتی کاربر است و می‌توانید تغییرشان بدهید.
+   ===================================================================== */
+const FEATURES = {
+  heart_rate:{fa:'ضربان قلب',unit:'bpm',min:40,max:180,step:1,def:75},
+  pr_interval:{fa:'فاصله PR',unit:'ms',min:100,max:260,step:1,def:160},
+  qrs_duration:{fa:'مدت QRS',unit:'ms',min:60,max:160,step:1,def:95},
+  qt_interval:{fa:'فاصله QT',unit:'ms',min:340,max:520,step:1,def:410},
+  st_elevation:{fa:'بالاآمدگی ST',unit:'',min:0,max:0.5,step:0.001,def:0.1},
+  p_wave_amplitude:{fa:'دامنه موج P',unit:'',min:0.03,max:0.3,step:0.001,def:0.15},
+  t_wave_inversion:{fa:'وارونگی موج T',unit:'0–1',min:0,max:1,step:0.01,def:0.4},
+  rr_variability:{fa:'تغییرپذیری RR',unit:'ms',min:20,max:160,step:1,def:80},
+  sdnn:{fa:'شاخص SDNN',unit:'ms',min:20,max:140,step:1,def:60},
+  lf_hf_ratio:{fa:'نسبت LF/HF',unit:'',min:0,max:4,step:0.01,def:1.5},
+  patient_age:{fa:'سن بیمار',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  bmi:{fa:'شاخص توده بدنی',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  blood_pressure_sys:{fa:'فشار خون سیستولی',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  blood_pressure_dia:{fa:'فشار خون دیاستولی',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  smoking_years:{fa:'سال‌های سیگار کشیدن',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  cholesterol:{fa:'کلسترول',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  fasting_glucose:{fa:'قند خون ناشتا',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  hemoglobin:{fa:'هموگلوبین',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  creatinine:{fa:'کراتینین',unit:'0–1',min:0,max:1,step:0.01,def:0.5},
+  alt_enzyme:{fa:'آنزیم ALT',unit:'0–1',min:0,max:1,step:0.01,def:0.5}
+};
+const KEYS = Object.keys(FEATURES);
+
+/* نمونه‌ها: همه‌ی متغیرها پر می‌شوند تا تغییر روی صفحه کاملاً دیده شود */
+const EXAMPLES = {
+  high:{heart_rate:96,pr_interval:178,qrs_duration:108,qt_interval:448,st_elevation:0.12,p_wave_amplitude:0.10,t_wave_inversion:0.20,
+        rr_variability:104,sdnn:52,lf_hf_ratio:2.6,patient_age:0.72,bmi:0.68,blood_pressure_sys:0.74,blood_pressure_dia:0.70,
+        smoking_years:0.65,cholesterol:0.70,fasting_glucose:0.62,hemoglobin:0.40,creatinine:0.60,alt_enzyme:0.58},
+  low:{heart_rate:68,pr_interval:150,qrs_duration:88,qt_interval:395,st_elevation:0.06,p_wave_amplitude:0.17,t_wave_inversion:0.62,
+       rr_variability:92,sdnn:72,lf_hf_ratio:1.2,patient_age:0.32,bmi:0.38,blood_pressure_sys:0.36,blood_pressure_dia:0.38,
+       smoking_years:0.10,cholesterol:0.30,fasting_glucose:0.28,hemoglobin:0.55,creatinine:0.25,alt_enzyme:0.22}
+};
+
+/* =====================================================================
+   ۲) مدل‌ها
+   ===================================================================== */
+
+/* --- درخت تصمیم: قوانین همان خروجی SPSS است (فایل hurtattack.txt) ---
+   هر خط یک شرط است؛ تورفتگی = عمق. جفت «<=» و «>» شاخه‌های یک گره‌اند. */
+const RULES = `
+lf_hf_ratio <= 2.114
+ qt_interval <= 435.050
+  qt_interval <= 408.443
+   t_wave_inversion <= 0.482
+    p_wave_amplitude <= 0.143 => 1
+    p_wave_amplitude > 0.143 => 0
+   t_wave_inversion > 0.482
+    p_wave_amplitude <= 0.128
+     lf_hf_ratio <= 1.500 => 0
+     lf_hf_ratio > 1.500
+      lf_hf_ratio <= 1.888
+       t_wave_inversion <= 0.639
+        p_wave_amplitude <= 0.088 => 1
+        p_wave_amplitude > 0.088
+         rr_variability <= 86.762
+          blood_pressure_sys <= 0.436
+           blood_pressure_dia <= 0.405 => 0
+           blood_pressure_dia > 0.405
+            qrs_duration <= 135.389 => 1
+            qrs_duration > 135.389 => 0
+          blood_pressure_sys > 0.436 => 1
+         rr_variability > 86.762 => 0
+       t_wave_inversion > 0.639 => 0
+      lf_hf_ratio > 1.888
+       fasting_glucose <= 0.178 => 0
+       fasting_glucose > 0.178 => 1
+    p_wave_amplitude > 0.128 => 0
+  qt_interval > 408.443
+   p_wave_amplitude <= 0.131
+    lf_hf_ratio <= 1.779
+     qt_interval <= 419.294 => 1
+     qt_interval > 419.294
+      heart_rate <= 102.535
+       st_elevation <= 0.118 => 1
+       st_elevation > 0.118 => 0
+      heart_rate > 102.535
+       heart_rate <= 150.972
+        alt_enzyme <= 0.197
+         hemoglobin <= 0.123 => 0
+         hemoglobin > 0.123 => 1
+        alt_enzyme > 0.197 => 1
+       heart_rate > 150.972 => 0
+    lf_hf_ratio > 1.779
+     t_wave_inversion <= 0.664 => 0
+     t_wave_inversion > 0.664
+      lf_hf_ratio <= 2.037
+       qt_interval <= 412.101 => 0
+       qt_interval > 412.101 => 1
+      lf_hf_ratio > 2.037 => 0
+   p_wave_amplitude > 0.131
+    t_wave_inversion <= 0.350
+     t_wave_inversion <= 0.229 => 1
+     t_wave_inversion > 0.229
+      qt_interval <= 420.303
+       hemoglobin <= 0.556
+        p_wave_amplitude <= 0.199
+         smoking_years <= 0.486 => 0
+         smoking_years > 0.486 => 1
+        p_wave_amplitude > 0.199 => 1
+       hemoglobin > 0.556 => 0
+      qt_interval > 420.303
+       blood_pressure_sys <= 0.265
+        bmi <= 0.181 => 1
+        bmi > 0.181 => 0
+       blood_pressure_sys > 0.265 => 1
+    t_wave_inversion > 0.350
+     lf_hf_ratio <= 1.760
+      p_wave_amplitude <= 0.153
+       qt_interval <= 423.062 => 0
+       qt_interval > 423.062
+        cholesterol <= 0.043 => 1
+        cholesterol > 0.043
+         hemoglobin <= 0.042 => 1
+         hemoglobin > 0.042
+          bmi <= 0.392
+           patient_age <= 0.231 => 0
+           patient_age > 0.231
+            t_wave_inversion <= 0.517 => 1
+            t_wave_inversion > 0.517 => 0
+          bmi > 0.392 => 0
+      p_wave_amplitude > 0.153 => 0
+     lf_hf_ratio > 1.760
+      t_wave_inversion <= 0.689 => 0
+      t_wave_inversion > 0.689
+       p_wave_amplitude <= 0.188 => 1
+       p_wave_amplitude > 0.188 => 0
+ qt_interval > 435.050
+  t_wave_inversion <= 0.655
+   qt_interval <= 441.924
+    t_wave_inversion <= 0.540 => 1
+    t_wave_inversion > 0.540
+     p_wave_amplitude <= 0.130 => 1
+     p_wave_amplitude > 0.130
+      rr_variability <= 61.818 => 0
+      rr_variability > 61.818
+       rr_variability <= 105.742 => 0
+       rr_variability > 105.742 => 1
+   qt_interval > 441.924 => 1
+  t_wave_inversion > 0.655
+   p_wave_amplitude <= 0.159
+    t_wave_inversion <= 0.738
+     t_wave_inversion <= 0.657 => 0
+     t_wave_inversion > 0.657 => 1
+    t_wave_inversion > 0.738
+     bmi <= 0.479
+      blood_pressure_dia <= 0.350 => 1
+      blood_pressure_dia > 0.350
+       sdnn <= 58.848 => 1
+       sdnn > 58.848 => 0
+     bmi > 0.479 => 0
+   p_wave_amplitude > 0.159 => 0
+lf_hf_ratio > 2.114
+ t_wave_inversion <= 0.415 => 1
+ t_wave_inversion > 0.415
+  lf_hf_ratio <= 2.497
+   st_elevation <= 0.222
+    lf_hf_ratio <= 2.208
+     qt_interval <= 446.134
+      qrs_duration <= 131.355
+       rr_variability <= 81.950
+        pr_interval <= 180.653
+         blood_pressure_dia <= 0.292 => 0
+         blood_pressure_dia > 0.292
+          heart_rate <= 125.686
+           creatinine <= 0.057 => 0
+           creatinine > 0.057 => 1
+          heart_rate > 125.686 => 0
+        pr_interval > 180.653 => 0
+       rr_variability > 81.950
+        qrs_duration <= 118.781
+         sdnn <= 90.420
+          fasting_glucose <= 0.908 => 1
+          fasting_glucose > 0.908 => 0
+         sdnn > 90.420 => 0
+        qrs_duration > 118.781 => 0
+      qrs_duration > 131.355 => 0
+     qt_interval > 446.134 => 1
+    lf_hf_ratio > 2.208
+     p_wave_amplitude <= 0.208
+      patient_age <= 0.268
+       t_wave_inversion <= 0.595
+        hemoglobin <= 0.658 => 0
+        hemoglobin > 0.658 => 1
+       t_wave_inversion > 0.595
+        bmi <= 0.528 => 1
+        bmi > 0.528
+         t_wave_inversion <= 0.631 => 1
+         t_wave_inversion > 0.631
+          p_wave_amplitude <= 0.160 => 0
+          p_wave_amplitude > 0.160 => 1
+      patient_age > 0.268 => 1
+     p_wave_amplitude > 0.208
+      qt_interval <= 411.282 => 1
+      qt_interval > 411.282 => 0
+   st_elevation > 0.222 => 0
+  lf_hf_ratio > 2.497 => 1
+`;
+function parseTree(text){
+  const items = text.split('\n').filter(l=>l.trim()).map(l=>{
+    const m = l.match(/^(\s*)(\w+) (<=|>) ([\d.]+)(?: => ([01]))?\s*$/);
+    if(!m) throw new Error('خط نامعتبر در قوانین درخت: '+l);
+    return {f:m[2], t:parseFloat(m[4]), leaf:m[5]===undefined?null:+m[5]};
+  });
+  let pos=0;
+  function build(){
+    const a=items[pos++]; const left=a.leaf!==null?a.leaf:build();
+    const b=items[pos++]; const right=b.leaf!==null?b.leaf:build();
+    return [a.f,a.t,left,right];
+  }
+  return build();
+}
+const TREE = parseTree(RULES);
+
+function runTree(node, v, path){
+  while(Array.isArray(node)){
+    const [f,t,l,r] = node;
+    const le = v[f] <= t;
+    if(path) path.push({f,t,le,val:v[f]});
+    node = le ? l : r;
+  }
+  return node;
+}
+function treeModel(v){
+  const path=[]; const cls = runTree(TREE, v, path);
+  return {cls, prob:null, path};
+}
+
+/* --- رگرسیون لجستیک: ضرایب B از جدول Variables in the Equation --- */
+const LOGIT = {
+  const:-22.706,
+  B:{heart_rate:.002,pr_interval:-.004,qrs_duration:-.004,qt_interval:.059,rr_variability:-.002,st_elevation:-.225,
+     p_wave_amplitude:-17.294,t_wave_inversion:-5.150,lf_hf_ratio:1.971,sdnn:.001,patient_age:.146,bmi:-.228,
+     cholesterol:-.162,blood_pressure_sys:.087,blood_pressure_dia:.171,smoking_years:-.047,fasting_glucose:-.025,
+     hemoglobin:-.028,creatinine:.157,alt_enzyme:.131},
+  exp:{qt_interval:1.061,p_wave_amplitude:0.000,t_wave_inversion:.006,lf_hf_ratio:7.175},
+  sig:['qt_interval','lf_hf_ratio','t_wave_inversion','p_wave_amplitude']
+};
+function logitModel(v){
+  let z = LOGIT.const;
+  for(const k in LOGIT.B) z += LOGIT.B[k]*v[k];
+  const p = 1/(1+Math.exp(-z));
+  return {cls:p>=0.5?1:0, prob:p, z};
+}
+
+/* --- رندوم تری: نسخه تقریبی ---
+   ساختار درخت‌های SPSS در فایل‌های ارسالی نبود، پس این نسخه یک جنگل شبیه‌سازی‌شده است:
+   ۵۱ بار درخت تصمیم با کمی نویز روی ورودی اجرا می‌شود و رأی‌ها شمرده می‌شوند.
+   اگر قوانین واقعی درخت‌ها را از SPSS گرفتید، فقط همین تابع را عوض کنید. */
+const FOREST_SIZE = 51;
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r())}
+function forestModel(v){
+  let seed=17; for(const k of KEYS) seed=(seed*31+Math.round(v[k]*1000))>>>0;
+  const rnd=mulberry32(seed); let yes=0;
+  for(let i=0;i<FOREST_SIZE;i++){
+    const x={};
+    for(const k of KEYS){const F=FEATURES[k]; x[k]=v[k]+gauss(rnd)*0.06*(F.max-F.min);}
+    yes += runTree(TREE,x);
+  }
+  const p=yes/FOREST_SIZE;
+  return {cls:p>=0.5?1:0, prob:p, yes, total:FOREST_SIZE};
+}
+
+const MODELS = {
+  tree:{name:'درخت تصمیم',run:treeModel},
+  forest:{name:'رندوم تری',run:forestModel},
+  logit:{name:'رگرسیون لجستیک',run:logitModel}
+};
+
+/* اهمیت متغیرها در رندوم تری (مقادیر تقریبی از روی نمودار Predictor Importance) */
+const IMPORTANCE=[['heart_rate',15.7],['st_elevation',14.9],['sdnn',14.1],['blood_pressure_sys',14.0],['qrs_duration',13.6],
+  ['rr_variability',13.4],['creatinine',12.0],['pr_interval',11.9],['patient_age',11.8],['cholesterol',11.5]];
+
+/* =====================================================================
+   ۳) رابط کاربری
+   ===================================================================== */
+const $ = s=>document.querySelector(s);
+const fa = (n,min=0,max=min)=>Number(n).toLocaleString('fa-IR',{minimumFractionDigits:min,maximumFractionDigits:max});
+const state = {calculated:false, algo:'tree', shown:0};
+const isOneColumn = ()=>window.matchMedia('(max-width:980px)').matches;
+
+function toast(msg){
+  const t=$('#toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(toast.id); toast.id=setTimeout(()=>t.classList.remove('show'),2300);
+}
+function setStep(n){ /* n: مرحله‌ی فعال (۰ تا ۲) */
+  for(let i=0;i<3;i++){ const el=$('#st'+i); el.classList.toggle('done',i<n); el.classList.toggle('active',i===n); }
+}
+setStep(1);
+
+function paintRange(k){
+  const F=FEATURES[k], r=$('#r_'+k);
+  const p=Math.min(1,Math.max(0,(r.value-F.min)/(F.max-F.min)))*100;
+  r.style.setProperty('--p',p+'%');
+}
+function setValue(k,val){ $('#n_'+k).value=val; $('#r_'+k).value=val; paintRange(k); checkField(k); }
+function checkField(k){
+  const F=FEATURES[k], n=$('#n_'+k), box=$('#f_'+k);
+  const val=parseFloat(n.value);
+  const bad = n.value.trim()==='' || isNaN(val);
+  box.classList.toggle('err',bad);
+  box.classList.toggle('out',!bad && (val<F.min||val>F.max));
+  return bad?null:val;
+}
+KEYS.forEach(k=>{
+  paintRange(k);
+  $('#r_'+k).addEventListener('input',e=>{ $('#n_'+k).value=e.target.value; paintRange(k); checkField(k); live(); });
+  $('#n_'+k).addEventListener('input',e=>{
+    const v=parseFloat(e.target.value);
+    if(!isNaN(v)){ $('#r_'+k).value=v; paintRange(k); }
+    checkField(k); live();
+  });
+});
+
+function readValues(){
+  const v={}; let ok=true, first=null;
+  for(const k of KEYS){
+    const x=checkField(k);
+    if(x===null){ok=false; first=first||k;} else v[k]=x;
+  }
+  return {v,ok,first};
+}
+
+/* انتخاب الگوریتم */
+document.querySelectorAll('input[name=algo]').forEach(r=>r.addEventListener('change',e=>{
+  state.algo=e.target.value;
+  if(state.calculated) calculate(false); else toast('مدل «'+MODELS[state.algo].name+'» انتخاب شد');
+}));
+
+/* نمونه‌ها و بازنشانی */
+function applyExample(name){
+  KEYS.forEach(k=>setValue(k,FEATURES[k].def));
+  Object.entries(EXAMPLES[name]).forEach(([k,val])=>setValue(k,val));
+  toast(name==='high'?'نمونه پرخطر بارگذاری شد':'نمونه کم‌خطر بارگذاری شد');
+  calculate(true);
+}
+$('#exHigh').onclick=()=>applyExample('high');
+$('#exLow').onclick=()=>applyExample('low');
+$('#reset').onclick=()=>{
+  KEYS.forEach(k=>setValue(k,FEATURES[k].def));
+  state.calculated=false; $('#out').classList.remove('show'); $('#empty').style.display=''; setStep(1);
+  toast('مقدارها به حالت اول برگشت');
+};
+$('#form').addEventListener('submit',e=>{e.preventDefault();calculate(true)});
+
+let raf=0;
+function live(){ if(!state.calculated) return; cancelAnimationFrame(raf); raf=requestAnimationFrame(()=>calculate(false)); }
+
+/* ---------- نمایش نتیجه ---------- */
+const ICON_OK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+const ICON_RISK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6v8m0 4h.01"/></svg>';
+
+function calculate(userAction){
+  const {v,ok,first}=readValues();
+  if(!ok){ $('#n_'+first).focus(); toast('یکی از مقدارها خالی یا نادرست است'); return; }
+  state.calculated=true; setStep(2);
+  const results={}; for(const m in MODELS) results[m]=MODELS[m].run(v);
+  const res=results[state.algo];
+
+  $('#empty').style.display='none';
+  $('#out').classList.add('show');
+  $('#modelPill').textContent=MODELS[state.algo].name;
+
+  const risk=res.cls===1;
+  const g=$('#gauge'), fill=$('#gFill');
+  const hasProb=res.prob!==null;
+  g.style.display=hasProb?'':'none'; $('#binary').style.display=hasProb?'none':'block';
+  if(hasProb){
+    g.classList.toggle('risk',risk);
+    fill.style.strokeDashoffset=100-res.prob*100;
+    animateNumber(res.prob*100);
+  } else { state.shown=0; }
+
+  /* انیمیشن کارت نتیجه با هر محاسبه‌ی تازه */
+  const vd=$('#verdict'); vd.className='verdict '+(risk?'risk':'ok'); void vd.offsetWidth;
+  $('#vIcon').innerHTML=risk?ICON_RISK:ICON_OK;
+  $('#vTitle').textContent=risk?'احتمال آریتمی بالاست':'نشانه‌ی قوی از آریتمی دیده نشد';
+  $('#vText').textContent=risk?'مدل این بیمار را در گروه «آریتمی دارد» قرار داد.':'مدل این بیمار را در گروه «آریتمی ندارد» قرار داد.';
+
+  $('#detail').innerHTML=detailHTML(state.algo,res,v);
+  renderCompare(results);
+  /* روی موبایل نتیجه زیر فرم است؛ بعد از هر دکمه به آن می‌رویم */
+  if(userAction && isOneColumn()) setTimeout(()=>$('#resultCard').scrollIntoView({behavior:'smooth',block:'start'}),120);
+}
+
+function animateNumber(target){
+  const from=state.shown, t0=performance.now(), dur=900, el=$('#gNum');
+  (function step(t){
+    const k=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-k,3);
+    const val=from+(target-from)*e; el.textContent=fa(val,1)+'٪'; state.shown=val;
+    if(k<1) requestAnimationFrame(step); else state.shown=target;
+  })(t0);
+}
+
+function fmt(k,x){ const F=FEATURES[k]; const d=F.step<0.01?3:(F.step<1?2:0); return fa(x,d); }
+
+function detailHTML(algo,res,v){
+  if(algo==='tree'){
+    const items=res.path.map((s,i)=>{
+      const F=FEATURES[s.f], u=(F.unit&&F.unit!=='0–1')?' '+F.unit:'';
+      return `<li style="animation-delay:${i*170}ms"><span class="qn">${fa(i+1)}</span>
+        <div class="qb"><div class="qt">آیا ${F.fa} کمتر یا مساوی ${fa(s.t,0,3)} است؟</div>
+        <div class="qv">مقدار شما: <bdi>${fmt(s.f,s.val)}${u}</bdi></div></div>
+        <span class="ans ${s.le?'yes':'no'}">${s.le?'بله':'خیر'}</span></li>`;}).join('');
+    const last=res.path.length*170;
+    return `<div class="sub"><h4>سؤال‌هایی که درخت پرسید</h4>
+      <p class="intro">شما به سؤال‌ها جواب نمی‌دهید. مدل هر سؤال را با عددی که وارد کرده‌اید خودش جواب می‌دهد و از روی جواب، سؤال بعدی را انتخاب می‌کند.</p>
+      <ul class="qs">${items}<li class="leaf" style="animation-delay:${last}ms"><span class="qn">✓</span><div class="qb"><div class="qt">نتیجه: ${res.cls?'آریتمی دارد':'آریتمی ندارد'}</div></div></li></ul>
+      <p class="small">دقت این مدل در فایل‌های ارسالی گزارش نشده بود.</p></div>`;
+  }
+  if(algo==='logit'){
+    const rows=LOGIT.sig.map(k=>{
+      const up=LOGIT.B[k]>0;
+      const e = k==='p_wave_amplitude' ? '≈ ۰' : '×'+fa(LOGIT.exp[k],3);
+      return `<tr><td>${FEATURES[k].fa}</td><td dir="ltr">${fmt(k,v[k])}</td>
+        <td><span class="dir ${up?'up':'down'}">${up?'↑ افزایش ریسک':'↓ کاهش ریسک'}</span></td><td dir="ltr">${e}</td></tr>`;}).join('');
+    return `<div class="sub"><h4>مدل در عمل چه می‌گوید؟</h4>
+      <div class="stats">
+        <div class="stat"><b>۷۱٫۹٪</b><span>دقت کلی</span></div>
+        <div class="stat"><b>۵۹٫۹٪</b><span>حساسیت</span></div>
+        <div class="stat"><b>۸۰٫۲٪</b><span>ویژگی</span></div>
+      </div>
+      <p class="small">حساسیت: از هر ۱۰۰ بیمار واقعی چند نفر شناسایی می‌شوند. ویژگی: از هر ۱۰۰ فرد سالم چند نفر درست سالم تشخیص داده می‌شوند.</p></div>
+      <div class="sub"><h4>متغیرهای مؤثر (معنادار در مدل)</h4>
+      <table class="fx"><thead><tr><th>متغیر</th><th>مقدار شما</th><th>اثر</th><th>Exp(B)</th></tr></thead><tbody>${rows}</tbody></table>
+      <p class="small">Exp(B) یعنی با هر یک واحد افزایش متغیر، شانس آریتمی چند برابر می‌شود.</p>
+      <div class="eq">z = ${fa(res.z,3)} &nbsp;→&nbsp; p = 1 / (1 + e<sup>−z</sup>) = ${fa(res.prob,4)}</div></div>`;
+  }
+  const y=res.yes, n=res.total-res.yes;
+  const imp=IMPORTANCE.map(([k,x])=>`<div><span>${FEATURES[k].fa}</span><span class="bar"><i style="width:${x/17.5*100}%"></i></span><em>${fa(x,1)}</em></div>`).join('');
+  return `<div class="sub"><h4>رأی‌گیری درخت‌ها</h4>
+      <div class="votes"><i class="y" style="width:${y/res.total*100}%"></i><i class="n" style="width:${n/res.total*100}%"></i></div>
+      <div class="vlegend"><span>آریتمی دارد: ${fa(y)} رأی</span><span>ندارد: ${fa(n)} رأی</span></div>
+      <p class="small">این نسخه تقریبی است: ساختار درخت‌های SPSS در فایل‌ها نبود، پس رأی‌ها از اجرای درخت تصمیم با نویز کوچک روی ورودی به‌دست می‌آید.</p></div>
+    <div class="sub"><h4>گزارش SPSS از این مدل</h4>
+      <div class="stats">
+        <div class="stat"><b>۶۱٪</b><span>دقت کلی</span></div>
+        <div class="stat"><b>۵۲٪</b><span>حساسیت</span></div>
+        <div class="stat"><b>۶۷٪</b><span>ویژگی</span></div>
+      </div></div>
+    <div class="sub"><h4>اهمیت متغیرها (۱۰ متغیر برتر)</h4><div class="imp">${imp}</div>
+      <p class="small">اعداد تقریبی و از روی نمودار Predictor Importance خوانده شده‌اند.</p></div>`;
+}
+
+function renderCompare(results){
+  const host=$('#cmp'); host.innerHTML='';
+  Object.keys(MODELS).forEach(m=>{
+    const r=results[m]; const b=document.createElement('button'); b.type='button';
+    b.className='cmp-item'+(m===state.algo?' active':'');
+    const pr=r.prob!==null?` · ${fa(r.prob*100,0)}٪`:'';
+    b.innerHTML=`<span class="nm">${MODELS[m].name}</span><span class="rs ${r.cls?'risk':'ok'}">${r.cls?'آریتمی دارد':'ندارد'}${pr}</span>`;
+    b.onclick=()=>{ document.querySelector(`input[name=algo][value=${m}]`).checked=true; state.algo=m; calculate(false); };
+    host.appendChild(b);
+  });
+  const s=Object.values(results).reduce((a,r)=>a+r.cls,0);
+  $('#agree').textContent = (s===3||s===0) ? 'هر سه مدل هم‌نظرند.' : `مدل‌ها هم‌نظر نیستند (${fa(s)} از ۳ مدل آریتمی را تشخیص دادند).`;
+}
+</script>
+</body>
+</html>
